@@ -72,7 +72,15 @@ class PagoController
             try {
                 $sesion = $stripe->checkout->sessions->create([
                     'mode' => 'payment',
-                    'payment_method_types' => ['card'],
+                    'ui_mode' => 'hosted_page',
+                    'billing_address_collection' => 'auto',
+                    'phone_number_collection' => ['enabled' => false],
+                    'automatic_tax' => ['enabled' => false],
+                    'allow_promotion_codes' => false,
+                    'submit_type' => 'auto',
+                    'integration_identifier' => 'hosted_web_0001',
+                    'origin_context' => 'web',
+                    'allowed_payment_method_types' => ['card'],
                     'adaptive_pricing' => ['enabled' => false],
                     'client_reference_id' => (string) $tramite->id,
                     'payment_intent_data' => ['metadata' => ['tramite_id' => (string) $tramite->id]],
