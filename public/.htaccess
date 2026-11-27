@@ -5,6 +5,11 @@
 
     RewriteEngine On
 
+    # Canonicalize the legacy homepage without redirecting Stripe webhook POSTs.
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteCond %{THE_REQUEST} "\s(/[^?\s]*?/)?public/?(?:[?\s])"
+    RewriteRule ^(?:index\.php)?$ %1 [R=302,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
