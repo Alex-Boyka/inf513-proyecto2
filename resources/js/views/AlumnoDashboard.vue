@@ -1114,12 +1114,19 @@ function seleccionarStripe() {
   pagoError.value = null;
 }
 
+async function solicitarStripe(ruta) {
+  const { data } = await axios.get('/pagos/csrf-token');
+  return axios.post(ruta, null, {
+    headers: { 'X-CSRF-TOKEN': data.token },
+  });
+}
+
 async function iniciarStripe() {
   if (loadingPago.value) return;
   loadingPago.value = true;
   pagoError.value = null;
   try {
-    const { data } = await axios.post(`/pagos/tramite/${tramiteAPagar.value.id}/stripe`);
+    const { data } = await solicitarStripe(`/pagos/tramite/${tramiteAPagar.value.id}/stripe`);
     if (data.pagado) {
       await mostrarPagoConfirmado();
     } else {
@@ -1197,7 +1204,7 @@ async function cancelarStripe() {
   loadingPago.value = true;
   pagoError.value = null;
   try {
-    const { data } = await axios.post(`/pagos/tramite/${tramiteAPagar.value.id}/stripe/cancelar`);
+    const { data } = await solicitarStripe(`/pagos/tramite/${tramiteAPagar.value.id}/stripe/cancelar`);
     if (data.pagado) {
       await mostrarPagoConfirmado();
     } else {
