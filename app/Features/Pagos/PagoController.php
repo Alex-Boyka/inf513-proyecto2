@@ -29,6 +29,13 @@ class PagoController
         abort_unless((int) $usuario->id_usuario === (int) $tramite->id_usuario_solicitante, 403);
     }
 
+    private function esPagoStripeDemo(Tramite $tramite, PagoTramite $pago): bool
+    {
+        return $pago->metodo_pago === 'STRIPE'
+            && str_starts_with($tramite->codigo_tramite, 'TR-DEMO-PAGO-')
+            && $pago->transaction_id === 'demo_' . $tramite->codigo_tramite;
+    }
+
     public function iniciarStripe(Request $request, $idTramite)
     {
         return DB::transaction(function () use ($request, $idTramite) {
@@ -40,7 +47,7 @@ class PagoController
             }
 
             $stripe = $this->stripe();
-            if ($pago->metodo_pago === 'STRIPE') {
+            if ($pago->metodo_pago === 'STRIPE' && !$this->esPagoStripeDemo($tramite, $pago)) {
                 $sesion = $this->consultarStripe($tramite, $pago);
                 if ($pago->estado === 'COMPLETADO') {
                     return response()->json(['pagado' => true]);
@@ -138,7 +145,8 @@ class PagoController
             DB::transaction(function () use ($objeto) {
                 $tramite = Tramite::lockForUpdate()->find($objeto->metadata->tramite_id ?? null);
                 $pago = $tramite?->pago;
-                if ($pago?->metodo_pago === 'STRIPE' && $pago->estado !== 'COMPLETADO') {
+                if ($pago?->metodo_pago === 'STRIPE' && $pago->estado !== 'COMPLETADO'
+                    && !$this->esPagoStripeDemo($tramite, $pago)) {
                     $this->consultarStripe($tramite, $pago);
                 }
             });
@@ -228,7 +236,11 @@ class PagoController
             abort_unless($pago?->metodo_pago === 'STRIPE', 404, 'No hay una sesión de Stripe para este trámite.');
 
             if ($pago->estado !== 'COMPLETADO') {
-                $this->cerrarSesionStripe($tramite, $pago);
+                if ($this->esPagoStripeDemo($tramite, $pago)) {
+                    $pago->update(['estado' => 'CANCELADO']);
+                } else {
+                    $this->cerrarSesionStripe($tramite, $pago);
+                }
             }
 
             return $this->respuestaEstadoPago($pago);
@@ -301,7 +313,8 @@ class PagoController
         $this->autorizarSolicitante($request, $tramite);
         $pago = $tramite->pago;
 
-        if ($pago?->metodo_pago === 'STRIPE' && $pago->estado !== 'COMPLETADO') {
+        if ($pago?->metodo_pago === 'STRIPE' && $pago->estado !== 'COMPLETADO'
+            && !$this->esPagoStripeDemo($tramite, $pago)) {
             $sesion = $this->cerrarSesionStripe($tramite, $pago);
             if ($pago->estado !== 'COMPLETADO' && !$this->stripePermiteOtroCobro($pago, $sesion)) {
                 return response()->json(['message' => 'No se pudo cerrar el cobro en Stripe. Verifica su estado antes de generar un QR.'], 409);
@@ -399,7 +412,7 @@ class PagoController
             abort_unless($pago, 404, 'No hay un pago registrado para este trámite.');
 
             if ($pago->estado !== 'COMPLETADO') {
-                if ($pago->metodo_pago === 'STRIPE') {
+                if ($pago->metodo_pago === 'STRIPE' && !$this->esPagoStripeDemo($tramite, $pago)) {
                     $this->consultarStripe($tramite, $pago);
                 } elseif ($pago->metodo_pago === 'PAGOFACIL_QR') {
                     $this->verificarQr($tramite, $pago);
@@ -466,7 +479,8 @@ class PagoController
                 'moneda' => 'BOB',
             ]);
 
-            if ($pago->metodo_pago === 'STRIPE' && $pago->estado !== 'COMPLETADO') {
+            if ($pago->metodo_pago === 'STRIPE' && $pago->estado !== 'COMPLETADO'
+                && !$this->esPagoStripeDemo($tramite, $pago)) {
                 $sesion = $this->cerrarSesionStripe($tramite, $pago);
                 if ($pago->estado !== 'COMPLETADO' && !$this->stripePermiteOtroCobro($pago, $sesion)) {
                     return response()->json(['message' => 'El cobro de Stripe sigue activo o en procesamiento. Vuelve a verificar antes de validar en ventanilla.'], 409);

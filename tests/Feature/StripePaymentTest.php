@@ -155,10 +155,14 @@ class StripePaymentTest extends TestCase
         }
     }
 
-    public function test_checkout_uses_the_database_price_and_reuses_the_session(): void
+    public function test_checkout_replaces_a_demo_payment_at_the_database_price_and_reuses_the_real_session(): void
     {
         config(['services.stripe.secret' => 'sk_test_pruebas']);
-        DB::table('pago_tramite')->delete();
+        DB::table('tramite')->where('id', 1)->update(['codigo_tramite' => 'TR-DEMO-PAGO-13']);
+        DB::table('pago_tramite')->where('id_tramite', 1)->update([
+            'transaction_id' => 'demo_TR-DEMO-PAGO-13',
+            'estado' => 'EXPIRADO',
+        ]);
         $url = 'https://checkout.stripe.com/c/pay/cs_test_arancel';
         $response = [json_encode([
             'object' => 'checkout.session',
