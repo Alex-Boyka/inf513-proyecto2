@@ -94,7 +94,7 @@
             @click="fillDemo('1001', '1234567')"
             class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-left transition cursor-pointer border border-slate-200/60 dark:border-slate-700"
           >
-            <span class="font-bold text-purple-600 dark:text-purple-400 block">Vicerrector Vargas</span>
+            <span class="font-bold text-purple-600 dark:text-purple-400 block">Vicerrectora Borja</span>
             <span class="text-[10px] text-slate-500 font-mono">1001</span>
           </button>
           <button
