@@ -13,7 +13,7 @@
           Iniciar Sesión
         </h2>
         <p class="mt-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-          Ingrese sus credenciales de acceso institucional
+          Ingrese sus credenciales de acceso institucionales
         </p>
       </div>
 
